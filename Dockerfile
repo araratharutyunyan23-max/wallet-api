@@ -3,8 +3,9 @@
 FROM node:24-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json prisma.config.ts ./
-COPY prisma ./prisma
-# postinstall runs prisma generate, hence the schema above
+# postinstall runs prisma generate, which needs only the schema; with the
+# migrations here every new one would reinstall all packages
+COPY prisma/schema.prisma ./prisma/
 RUN npm ci --no-audit --no-fund
 
 FROM deps AS build
@@ -15,6 +16,7 @@ RUN npm run build
 # One-off job that applies migrations before the app starts,
 # see the migrate service in docker-compose.yml.
 FROM deps AS migrate
+COPY prisma/migrations ./prisma/migrations
 USER node
 CMD ["node_modules/.bin/prisma", "migrate", "deploy"]
 
