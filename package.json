@@ -1,11 +1,14 @@
 {
-  "name": "template-319",
+  "name": "wallet",
   "version": "0.0.1",
   "description": "",
   "author": "",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "postinstall": "prisma generate",
     "build": "nest build",
