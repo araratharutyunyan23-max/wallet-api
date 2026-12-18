@@ -24,9 +24,10 @@ on port 3000:
 
 The database password is `postgres` unless `POSTGRES_PASSWORD` is set, for
 example in `.env`. It goes into the connection URL as is, so keep it
-URL-safe, and Postgres takes it only when the volume is created: run
-`make down` after changing it. The nginx log shows which replica served each request
-(`upstream=...`).
+URL-safe. Postgres applies it only when it creates the volume, so run
+`make down` after changing it.
+
+The nginx log shows which replica served each request (`upstream=...`).
 
 
 ## API
