@@ -42,7 +42,7 @@ docker.down:
 
 docker.up:
 	docker compose up --build \
-		$(if $(call eq,$(background),yes),-d --wait,--abort-on-container-failure)
+		$(if $(call eq,$(background),yes),-d --wait)
 ifeq ($(background),yes)
 ifeq ($(log),yes)
 	docker compose logs -f
