@@ -134,8 +134,7 @@ export class WalletRepository {
         SELECT c.move_id, p.id, p.parent_id, c.depth + 1
         FROM chain c
         JOIN transactions p ON p.id = c.parent_id
-        WHERE c.depth < 20
-      ),
+      ) CYCLE id SET looped USING path,
       origin AS (
         SELECT DISTINCT ON (c.move_id) c.move_id, t.account_to
         FROM chain c
