@@ -7,16 +7,16 @@ description: Prisma conventions for this project. Use when editing schema.prisma
 
 ## Generated client
 
-The generated client is committed to the repository together with every
-schema change, in the same commit as the migration. The build and the
-tests then use exactly the client that was reviewed, independent of the
-Prisma CLI version installed on the machine; do not keep the folder in
-`.gitignore` and do not regenerate it in the Dockerfile.
-
-- Generate the client into `src/generated/prisma`.
+- Generated into `src/generated/prisma`, which is git-ignored.
+  `prisma generate` runs on `npm ci` (postinstall), locally and in the
+  Docker build; the lock file pins the Prisma version.
+- Keep `moduleFormat` and `importFileExtension` in the generator block:
+  without them the output depends on whether tsconfig.json is present.
 
 ## Migrations
 
 - Schema and data changes are both Prisma migrations under
   `prisma/migrations/`; there is no separate seed script.
 - Never edit a migration that has already been applied; add a new one.
+- After inserting rows with explicit ids, move the sequence past them.
+- Constraints Prisma can't express (CHECK) go into the migration SQL.

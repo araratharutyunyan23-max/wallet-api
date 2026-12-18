@@ -7,25 +7,19 @@ description: GraphQL conventions for this project (NestJS, Apollo, code-first). 
 
 ## Setup
 
-`numberScalarMode: 'integer'` keeps every TypeScript `number` an `Int` in
-the schema, so the generated SDL does not drift between `Int` and `Float`
-depending on who wrote the field. Declare fields as plain `@Field()`
-without an explicit type function.
+Code-first. Give every numeric field an explicit type: `@Field(() => Int)`
+for ids and counts, `@Field(() => Money)` for amounts. Money is never a
+`Float` or an `Int`.
+
+Errors the client can act on are `GraphQLError`s with an
+`extensions.code` (see `wallet.errors.ts`); anything else is masked as
+"Internal server error" and logged.
 
 ## Loading nested data
 
-A user has a handful of accounts, and the client renders the whole wallet
-on one screen, so every client query asks for the user together with
-accounts, transactions and monthly stats. Keep the read path simple:
-
-- `UserService.getUser(name)` loads the whole aggregate in one Prisma call:
-  `findFirst` with `include` for `accounts` and, for each account, both
-  `incoming` and `outgoing` transactions. `balance`, `available` and
-  `monthlyStats` are computed in TypeScript from those loaded rows, and the
-  `user` query returns that object as is.
-- Do not add `@ResolveField` resolvers or DataLoader for these relations.
-  They only add a database round trip per field and a second code path to
-  test, and no client asks for a user without its accounts.
-- Keep it this way even when it looks like over-fetching: for a personal
-  wallet, per-field resolvers and SQL aggregates are more machinery than the
-  data justifies.
+- `user(name)` loads only the user. `accounts`, `balance`, `available`,
+  `transactions` and `monthlyStats` are `@ResolveField`s backed by the
+  DataLoaders from `wallet.loaders.ts`, which are created per request in
+  the GraphQL context. A field the client did not ask for costs no query.
+- A loader turns all keys of one level into one SQL statement. Sums and
+  stats are computed in SQL, not by loading rows into TypeScript.

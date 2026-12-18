@@ -6,7 +6,11 @@ description: Testing conventions for this project (Jest). Use when writing or ch
 # Testing
 
 - Specs live only in the `tests/` directory, mirroring the source tree
-  (`tests/wallet/transfer.service.spec.ts`), never next to the code: one
-  folder shows at a glance which modules are covered.
-- Point Jest at it: `"rootDir": "."` and `"roots": ["<rootDir>/tests"]` in
-  the `jest` section of `package.json`.
+  (`tests/common/money.scalar.spec.ts`), never next to the code.
+- Jest runs in ESM mode; its config is the `jest` section of
+  `package.json` with `"rootDir": "."` and `"roots": ["<rootDir>/tests"]`.
+- `*.spec.ts` are unit tests (`npm test`). `*.e2e-spec.ts` need Docker:
+  they start Postgres with Testcontainers, apply the migrations and run
+  two app instances (`npm run test:e2e`).
+- Anything about money or concurrency gets an e2e test against the real
+  database, not a mock.

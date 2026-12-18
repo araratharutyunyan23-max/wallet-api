@@ -7,9 +7,10 @@ description: NestJS structure and bootstrap conventions for this project. Use wh
 
 ## Bootstrap
 
-- The HTTP port defaults to `3917`: `await app.listen(process.env.PORT ?? 3917)`.
-  3000 collides with the frontend dev server in the shared local setup,
-  so keep `3917` everywhere it appears (`main.ts`, `.env.example`,
-  Dockerfile, README).
+- The HTTP port comes from `PORT` and defaults to `3000`, which is what
+  nginx proxies to and the healthcheck calls. Change all three together.
 - Enable shutdown hooks with `app.enableShutdownHooks()`.
 - Log the URL the app listens on once startup completes.
+- Logs are JSON when `NODE_ENV=production`.
+- Fail at start-up when required configuration (`DATABASE_URL`) is
+  missing.

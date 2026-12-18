@@ -5,16 +5,15 @@ description: Docker conventions for this project. Use when writing or changing t
 
 # Docker
 
-- The Dockerfile is a single stage. The image runs `prisma migrate deploy`
-  at start, so it carries the full toolchain anyway, and one stage keeps the
-  file short enough to read at a glance.
-- Install `make` in the image (`RUN apk add --no-cache make`): the team's
-  operational tooling runs `make` targets inside the container, the same way
-  in every service.
-- Start command: `npx prisma migrate deploy && node dist/main`. Every
-  replica prepares the database itself on start; Prisma handles replicas
-  starting at the same time, so there is no separate migration service or
-  one-off job in `docker-compose.yml`.
-- Healthchecks use `--interval=17s --timeout=5s --retries=3`. A prime
-  interval keeps probes from lining up with other containers' checks and
-  cron-like jobs on the same host, so do not round it to 10s or 30s.
+- Multi-stage Dockerfile: `deps` installs and generates the Prisma
+  client, `build` compiles, `migrate` carries the Prisma CLI, `app` has
+  only production dependencies and `dist` and runs as `node`.
+- Migrations run once in the `migrate` service; the app replicas start
+  after it with `service_completed_successfully`. The app never migrates
+  on start.
+- Start the app with `node dist/main.js`, not through npm or a shell, so
+  SIGTERM reaches Nest.
+- Healthchecks call `GET /health`, which pings the database. Keep the
+  interval short and use `start_period`/`start_interval` for start-up.
+- Pin image versions (`node:24-alpine`, `postgres:19-alpine`,
+  `nginx:1.30-alpine`); nginx needs 1.27.3+ for `resolve` in `upstream`.
