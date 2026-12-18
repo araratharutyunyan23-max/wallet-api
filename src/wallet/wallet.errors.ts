@@ -24,6 +24,14 @@ export class CurrencyMismatchError extends GraphQLError {
   }
 }
 
+export class TryAgainError extends GraphQLError {
+  constructor() {
+    super('Too many concurrent operations, nothing was changed', {
+      extensions: { code: 'TRY_AGAIN' },
+    });
+  }
+}
+
 export class InvalidOperationError extends GraphQLError {
   constructor(message: string) {
     super(message, { extensions: { code: 'BAD_USER_INPUT' } });

@@ -88,7 +88,13 @@ mutation {
   balance, available and the stats is described in
   [DECISIONS.md](DECISIONS.md).
 - Errors have `extensions.code`: `ACCOUNT_NOT_FOUND`, `INSUFFICIENT_FUNDS`,
-  `CURRENCY_MISMATCH` or `BAD_USER_INPUT`.
+  `CURRENCY_MISMATCH`, `BAD_USER_INPUT`, or `TRY_AGAIN` when a withdrawal or
+  transfer waited too long for the account lock or a database connection.
+  Nothing is written in that case, so the request can be retried.
+- A malformed amount written inline in the query is rejected by Apollo's
+  validation with `GRAPHQL_VALIDATION_FAILED`, the same amount in a
+  variable with `BAD_USER_INPUT`. Anything unexpected comes back as
+  `INTERNAL_SERVER_ERROR` with the message "Internal server error".
 - There is no authentication: the task does not define clients, so anyone
   who reaches the API can move money between any accounts. A real
   deployment needs auth in front that ties a client to its own accounts.

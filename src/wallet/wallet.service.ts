@@ -11,6 +11,7 @@ import {
   CurrencyMismatchError,
   InsufficientFundsError,
   InvalidOperationError,
+  TryAgainError,
 } from './wallet.errors.js';
 import { WalletRepository } from './wallet.repository.js';
 
@@ -47,7 +48,7 @@ export class WalletService {
   withdraw(accountId: number, amount: Prisma.Decimal) {
     assertPositive(amount);
 
-    return this.prisma.$transaction(async (tx) => {
+    return this.debit(async (tx) => {
       await this.lockAccount(tx, accountId);
       await this.ensureAvailable(tx, accountId, amount);
 
@@ -59,7 +60,7 @@ export class WalletService {
         },
       });
       return toTransaction(row);
-    }, READ_COMMITTED);
+    });
   }
 
   transfer(fromId: number, toId: number, amount: Prisma.Decimal) {
@@ -68,7 +69,7 @@ export class WalletService {
       throw new InvalidOperationError('Cannot transfer to the same account');
     }
 
-    return this.prisma.$transaction(async (tx) => {
+    return this.debit(async (tx) => {
       const from = await this.lockAccount(tx, fromId);
       const to = await tx.account.findUnique({ where: { id: toId } });
       if (!to) {
@@ -88,13 +89,32 @@ export class WalletService {
         },
       });
       return toTransaction(row);
-    }, READ_COMMITTED);
+    });
+  }
+
+  // When this times out, nothing has been written and the client can retry:
+  // P2028 is no free connection within maxWait or an expired transaction,
+  // 55P03 is lock_timeout on the account row.
+  private async debit<T>(
+    fn: (tx: Prisma.TransactionClient) => Promise<T>,
+  ): Promise<T> {
+    try {
+      return await this.prisma.$transaction(fn, READ_COMMITTED);
+    } catch (error) {
+      if (isTimeout(error)) {
+        throw new TryAgainError();
+      }
+      throw error;
+    }
   }
 
   // Only the debited account is locked. FOR NO KEY UPDATE doesn't conflict
   // with the KEY SHARE lock the foreign key check takes on insert, so
-  // transfers going in opposite directions don't deadlock.
+  // transfers going in opposite directions don't deadlock. Without
+  // lock_timeout a stuck lock would keep the connection busy even after
+  // Prisma's 5 s transaction timeout.
   private async lockAccount(tx: Prisma.TransactionClient, accountId: number) {
+    await tx.$executeRaw`SET LOCAL lock_timeout = '2s'`;
     const [account] = await tx.$queryRaw<{ id: number; currency: string }[]>`
       SELECT id, currency FROM accounts WHERE id = ${accountId} FOR NO KEY UPDATE`;
     if (!account) {
@@ -122,6 +142,15 @@ function assertPositive(amount: Prisma.Decimal) {
   if (amount.lessThanOrEqualTo(0)) {
     throw new InvalidOperationError('Amount must be greater than zero');
   }
+}
+
+function isTimeout(error: unknown) {
+  if (!(error instanceof Prisma.PrismaClientKnownRequestError)) {
+    return false;
+  }
+  const adapterError = error.meta?.driverAdapterError as
+    { cause?: { code?: string } } | undefined;
+  return error.code === 'P2028' || adapterError?.cause?.code === '55P03';
 }
 
 function toTransaction(row: TransactionRow): Transaction {

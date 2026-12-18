@@ -279,6 +279,24 @@ describe('mutations', () => {
     expect(results.filter((r) => r.errors)).toEqual([]);
     expect(await balances('Bob')).toEqual(before);
   });
+
+  it('asks to try again when the account stays locked', async () => {
+    let locked!: () => void;
+    const lockTaken = new Promise<void>((resolve) => (locked = resolve));
+    const holder = apps[0].get(PrismaService).$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT id FROM accounts WHERE id = 301 FOR UPDATE`;
+        locked();
+        await tx.$executeRaw`SELECT pg_sleep(3)`;
+      },
+      { timeout: 10_000 },
+    );
+    await lockTaken;
+
+    expect(errorCode(await withdraw(301, '1.00', 1))).toBe('TRY_AGAIN');
+    await holder;
+    expect((await balances('Charlie'))[301]).toEqual(['1047.23', '1047.23']);
+  }, 10_000);
 });
 
 describe('monthly stats', () => {
