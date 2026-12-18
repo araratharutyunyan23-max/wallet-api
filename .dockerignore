@@ -1,0 +1,9 @@
+.git
+.claude
+.env
+.DS_Store
+node_modules
+dist
+src/generated
+tests
+*.md
