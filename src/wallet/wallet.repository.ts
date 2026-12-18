@@ -42,12 +42,11 @@ export class WalletRepository {
     db: Db = this.prisma,
   ): Promise<Map<number, Balance>> {
     const ids = [...accountIds];
-    const rows = await db.$queryRaw<
-      { id: number; balance: Prisma.Decimal; held: Prisma.Decimal }[]
-    >`
+    const rows = await db.$queryRaw<({ id: number } & Balance)[]>`
       SELECT a.id,
              COALESCE(credit.total, 0) - COALESCE(debit.total, 0) AS balance,
-             COALESCE(hold.total, 0) AS held
+             COALESCE(credit.total, 0) - COALESCE(debit.total, 0)
+               - COALESCE(hold.total, 0) AS available
       FROM accounts a
       LEFT JOIN (
         SELECT account_to AS account_id, SUM(amount) AS total
@@ -75,10 +74,7 @@ export class WalletRepository {
       WHERE a.id = ANY(${ids})`;
 
     return new Map(
-      rows.map((row) => [
-        row.id,
-        { balance: row.balance, available: row.balance.minus(row.held) },
-      ]),
+      rows.map(({ id, balance, available }) => [id, { balance, available }]),
     );
   }
 
