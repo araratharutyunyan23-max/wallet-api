@@ -9,7 +9,7 @@ datasource db {
 
 model User {
   id       Int       @id @default(autoincrement())
-  name     String
+  name     String    @unique
   accounts Account[]
 
   @@map("users")
@@ -23,6 +23,7 @@ model Account {
   outgoing Transaction[] @relation("from")
   incoming Transaction[] @relation("to")
 
+  @@index([userId])
   @@map("accounts")
 }
 
@@ -39,6 +40,9 @@ model Transaction {
   parent        Transaction?      @relation("parent", fields: [parentId], references: [id], onDelete: Restrict)
   children      Transaction[]     @relation("parent")
 
+  @@index([accountFromId, createdAt])
+  @@index([accountToId, createdAt])
+  @@index([parentId])
   @@map("transactions")
 }
 
