@@ -23,7 +23,9 @@ on port 3000:
 - health check: <http://localhost:3000/health>
 
 The database password is `postgres` unless `POSTGRES_PASSWORD` is set, for
-example in `.env`. The nginx log shows which replica served each request
+example in `.env`. It goes into the connection URL as is, so keep it
+URL-safe, and Postgres takes it only when the volume is created: run
+`make down` after changing it. The nginx log shows which replica served each request
 (`upstream=...`).
 
 
@@ -119,7 +121,9 @@ npm run test:e2e             # needs Docker: Postgres via Testcontainers, two ap
 
 Fresh database right after `make up`. This is the query from the task with
 `currency` added to `monthlyStats`: stats are split by currency, and without
-it two rows for the same month can't be told apart.
+it two rows for the same month can't be told apart. Alice's and Bob's
+February rows include conversions through FX Desk: the USD sent counts as an
+expense, the EUR received as income.
 
 ```graphql
 query {

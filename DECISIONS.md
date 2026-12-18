@@ -37,8 +37,9 @@ child (`WalletRepository.balances` in `src/wallet/wallet.repository.ts`).
 
 Chosen: completed transactions by UTC month and currency, without transfers
 between the user's own accounts; a refund or chargeback counts against the
-category of the transaction it reverses, in the month it happens
-(`WalletRepository.monthlyStats` in `src/wallet/wallet.repository.ts`).
+category of the transaction it reverses, in the month it happens; a
+conversion through FX Desk is an expense in one currency and income in the
+other (`WalletRepository.monthlyStats` in `src/wallet/wallet.repository.ts`).
 
 <!-- OWNER: how months are cut (time zone), what counts as income and
 expense (own-account transfers, refunds, chargebacks), and what you do about
@@ -47,9 +48,10 @@ accounts in different currencies -->
 
 ## Mutations and concurrency
 
-Chosen: one database transaction per mutation: `SELECT ... FOR NO KEY UPDATE`
-on the debited account, then the available check, then the insert
-(`src/wallet/wallet.service.ts`).
+Chosen: each withdrawal or transfer is one database transaction:
+`SELECT ... FOR NO KEY UPDATE` on the debited account with a `lock_timeout`,
+then the available check, then the insert; a deposit only checks that the
+account exists (`src/wallet/wallet.service.ts`).
 
 <!-- OWNER: what stops two concurrent withdrawals or transfers from
 overdrawing an account when the app runs in two replicas -->
@@ -58,8 +60,9 @@ overdrawing an account when the app runs in two replicas -->
 ## Nested data in GraphQL
 
 Chosen: field resolvers backed by per-request DataLoaders, one SQL statement
-per level; the README query without transactions makes four
-(`src/wallet/*.resolver.ts`, `src/wallet/wallet.loaders.ts`).
+per loader however many accounts there are; the README query without
+transactions makes four: the user, their accounts, balances and monthly
+stats (`src/wallet/*.resolver.ts`, `src/wallet/wallet.loaders.ts`).
 
 <!-- OWNER: how user -> accounts -> transactions / monthlyStats are loaded,
 and what queries hit the database for the README query (without
@@ -69,8 +72,9 @@ transactions) -->
 ## Database initialization
 
 Chosen: a one-off `migrate` service runs `prisma migrate deploy`; the app
-replicas start only after it exits successfully (`docker-compose.yml`,
-`migrate` stage in `Dockerfile`).
+replicas start only after it exits successfully; the demo data stays a
+migration, as in the template (`docker-compose.yml`, `migrate` stage in
+`Dockerfile`).
 
 <!-- OWNER: how and where migrations run, what happens when two replicas
 start at the same time, and how you would make them run exactly once -->
@@ -79,8 +83,8 @@ start at the same time, and how you would make them run exactly once -->
 ## Dockerfile
 
 Chosen: multi-stage build; the final image has production dependencies and
-`dist` and runs as `node`, 439 MB, healthy about a second after start
-(`Dockerfile`).
+`dist` and runs as `node`: about 340 MB unpacked, 97 MB compressed, healthy
+about a second after start (`Dockerfile`).
 
 <!-- OWNER: what ends up in the final image and why; its size and start
 time -->
@@ -122,9 +126,11 @@ amounts and on transfers to the same account
 
 ## Errors
 
-Chosen: expected failures are `GraphQLError`s with `extensions.code`
+Chosen: expected failures are `GraphQLError`s with `extensions.code`,
+`TRY_AGAIN` included for a debit that timed out waiting
 (`src/wallet/wallet.errors.ts`); anything else reaches the client as
-"Internal server error" and goes to the log (`src/app.module.ts`).
+"Internal server error" and is logged once (`src/app.module.ts`,
+`src/common/graphql-exception.filter.ts`).
 
 <!-- OWNER: why this and not the alternatives, in your own words -->
 
@@ -132,6 +138,7 @@ Chosen: expected failures are `GraphQLError`s with `extensions.code`
 ## Authentication
 
 Chosen: none; anyone who reaches the API can move money between any
-accounts (`README.md`).
+accounts, and the Sandbox and introspection stay on in production
+(`README.md`, `src/app.module.ts`).
 
 <!-- OWNER: why this and not the alternatives, in your own words -->

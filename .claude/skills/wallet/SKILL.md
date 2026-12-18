@@ -31,4 +31,6 @@ description: Wallet domain conventions: amounts, balance checks, locking and cac
 - `FOR NO KEY UPDATE` rather than `FOR UPDATE`: the foreign key check on
   insert takes `FOR KEY SHARE` on the other account, which conflicts with
   `FOR UPDATE` and deadlocks transfers going in opposite directions.
+- The lock wait is capped with `lock_timeout`. A lock or pool timeout
+  becomes `TRY_AGAIN`: nothing was written and the client may retry.
 - Transfers only between accounts in the same currency.

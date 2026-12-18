@@ -13,7 +13,8 @@ for ids and counts, `@Field(() => Money)` for amounts. Money is never a
 
 Errors the client can act on are `GraphQLError`s with an
 `extensions.code` (see `wallet.errors.ts`); anything else is masked as
-"Internal server error" and logged.
+"Internal server error" and logged once by `formatError`.
+`GraphQLExceptionFilter` keeps Nest from logging resolver errors itself.
 
 ## Loading nested data
 
