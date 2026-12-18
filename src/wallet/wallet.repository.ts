@@ -15,7 +15,12 @@ export interface Balance {
 export class WalletRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  findUserByName(name: string) {
+  async findUserByName(name: string) {
+    // Postgres text can't contain \0: no user has such a name, and the
+    // query would fail with an encoding error
+    if (name.includes('\0')) {
+      return null;
+    }
     return this.prisma.user.findUnique({ where: { name } });
   }
 

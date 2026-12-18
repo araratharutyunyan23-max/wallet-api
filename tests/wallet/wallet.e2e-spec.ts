@@ -203,11 +203,18 @@ describe('user query', () => {
     const res = await gql<{
       lower: { name: string } | null;
       missing: { name: string } | null;
+      nul: { name: string } | null;
     }>(`{
       lower: user(name: "alice") { name }
       missing: user(name: "Alice ") { name }
+      nul: user(name: "Al\\u0000ice") { name }
     }`);
-    expect(res.data).toEqual({ lower: { name: 'alice' }, missing: null });
+    expect(res.errors).toBeUndefined();
+    expect(res.data).toEqual({
+      lower: { name: 'alice' },
+      missing: null,
+      nul: null,
+    });
   });
 
   it('lists transactions newest first and honours the limit', async () => {
