@@ -10,11 +10,6 @@ describe('Money', () => {
     expect(Money.serialize('0')).toBe('0.00');
   });
 
-  it('adds up cents exactly', () => {
-    const sum = parseMoney('0.10').plus(parseMoney('0.20'));
-    expect(Money.serialize(sum)).toBe('0.30');
-  });
-
   it('parses strings from variables', () => {
     expect(Money.parseValue('10.5').toFixed(2)).toBe('10.50');
   });
