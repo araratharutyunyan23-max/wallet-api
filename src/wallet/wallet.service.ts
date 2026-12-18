@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import {
   Prisma,
   type Transaction as TransactionRow,
@@ -21,6 +21,8 @@ const READ_COMMITTED = {
 
 @Injectable()
 export class WalletService {
+  private readonly logger = new Logger(WalletService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly wallet: WalletRepository,
@@ -102,6 +104,8 @@ export class WalletService {
       return await this.prisma.$transaction(fn, READ_COMMITTED);
     } catch (error) {
       if (isTimeout(error)) {
+        // A database that stopped answering ends up here too
+        this.logger.warn(error.message);
         throw new TryAgainError();
       }
       throw error;
@@ -144,7 +148,9 @@ function assertPositive(amount: Prisma.Decimal) {
   }
 }
 
-function isTimeout(error: unknown) {
+function isTimeout(
+  error: unknown,
+): error is Prisma.PrismaClientKnownRequestError {
   if (!(error instanceof Prisma.PrismaClientKnownRequestError)) {
     return false;
   }

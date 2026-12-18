@@ -26,7 +26,7 @@ export class CurrencyMismatchError extends GraphQLError {
 
 export class TryAgainError extends GraphQLError {
   constructor() {
-    super('Too many concurrent operations, nothing was changed', {
+    super('The account or the database is busy, nothing was changed', {
       extensions: { code: 'TRY_AGAIN' },
     });
   }
