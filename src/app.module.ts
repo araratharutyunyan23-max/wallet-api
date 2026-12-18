@@ -2,6 +2,7 @@ import { ApolloServerPluginLandingPageLocalDefault } from '@apollo/server/plugin
 import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
 import { Module } from '@nestjs/common';
 import { GraphQLModule } from '@nestjs/graphql';
+import { HealthController } from './health.controller.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { WalletLoaders } from './wallet/wallet.loaders.js';
 import { WalletModule } from './wallet/wallet.module.js';
@@ -23,5 +24,6 @@ import { WalletModule } from './wallet/wallet.module.js';
       }),
     }),
   ],
+  controllers: [HealthController],
 })
 export class AppModule {}
