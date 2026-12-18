@@ -13,10 +13,10 @@ eq = $(if $(or $(1),$(2)),$(and $(findstring $(1),$(2)),\
 # Aliases #
 ###########
 
-down: docker.down
-
-
 up: docker.up
+
+
+down: docker.down
 
 
 
@@ -56,5 +56,5 @@ endif
 # .PHONY section #
 ##################
 
-.PHONY: down up \
+.PHONY: up down \
         docker.down docker.up
