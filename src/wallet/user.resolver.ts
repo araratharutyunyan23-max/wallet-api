@@ -29,7 +29,9 @@ export class UserResolver {
     return loaders.accounts.load(user.id);
   }
 
-  @ResolveField(() => [MonthlyStats])
+  @ResolveField(() => [MonthlyStats], {
+    description: 'One entry per UTC month and currency',
+  })
   monthlyStats(@Parent() user: User, @Context('loaders') loaders: Loaders) {
     return loaders.monthlyStats.load(user.id);
   }

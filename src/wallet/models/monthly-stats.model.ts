@@ -7,13 +7,13 @@ export class MonthlyStats {
   @Field({ description: 'Calendar month in UTC, YYYY-MM' })
   month!: string;
 
-  @Field({ description: 'Amounts in different currencies are never added up' })
+  @Field()
   currency!: string;
 
-  @Field(() => Money)
+  @Field(() => Money, { description: 'Received minus reversals' })
   income!: Prisma.Decimal;
 
-  @Field(() => Money, { description: 'Spending minus refunds and chargebacks' })
+  @Field(() => Money, { description: 'Spent minus refunds and chargebacks' })
   expense!: Prisma.Decimal;
 
   @Field(() => Int)

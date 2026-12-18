@@ -9,10 +9,10 @@ export class Transaction {
   @Field(() => Int)
   id!: number;
 
-  @Field(() => Int, { nullable: true, description: 'Empty for deposits' })
+  @Field(() => Int, { nullable: true, description: 'Null for deposits' })
   fromAccountId!: number | null;
 
-  @Field(() => Int, { nullable: true, description: 'Empty for withdrawals' })
+  @Field(() => Int, { nullable: true, description: 'Null for withdrawals' })
   toAccountId!: number | null;
 
   @Field(() => Money)
@@ -23,7 +23,7 @@ export class Transaction {
 
   @Field(() => Int, {
     nullable: true,
-    description: 'Hold this row settles, or the transaction it reverses',
+    description: 'The hold it settles, or the transaction it reverses',
   })
   parentId!: number | null;
 
